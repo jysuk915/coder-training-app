@@ -4,6 +4,8 @@ import { h, mount, toast, withBusy, downloadFile } from '../../ui.js';
 import {
   assignKeys, normalizeCodebook, validateCodebook, codebookFromCsvRows, codebookToCsvRows, codebookFromJson, CODEBOOK_CSV_COLUMNS,
 } from '../../lib/codebook.js';
+import sampleCsv from '../../../sample/sample_codebook.csv?raw';
+import sampleJson from '../../../sample/sample_codebook.json?raw';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const blank = () => ({ variables: [] });
@@ -126,7 +128,12 @@ export async function codebookTab({ el, session }) {
         h('div', { class: 'row spread' },
           h('h2', {}, 'Codebook'),
           h('div', { class: 'row' }, versionPicker)),
-        !current && h('p', { class: 'muted' }, 'Build the codebook here, or import one from a CSV or JSON file. Try sample/sample_codebook.json from the project folder.'),
+        !current && h('p', { class: 'muted' }, 'Build the codebook here, or import one from a CSV or JSON file. The sample files below show the layout.'),
+        canEdit && h('p', { class: 'muted' }, `To import a CSV, give it five columns: ${CODEBOOK_CSV_COLUMNS.join(', ')}. Use one row per category and separate examples with " | ". Worked examples cannot go in a CSV: add them here after importing, or import a JSON file. To see the layout, download a sample codebook: `,
+          h('button', { class: 'link', onclick: () => downloadFile('sample_codebook.csv', sampleCsv, 'text/csv') }, 'CSV'),
+          ' or ',
+          h('button', { class: 'link', onclick: () => downloadFile('sample_codebook.json', sampleJson, 'application/json') }, 'JSON'),
+          '.'),
         current && current.locked && h('p', { class: 'note' },
           'This version was used in a round, so it can no longer change. ',
           hasDraft ? 'Switch to the draft version to keep editing.' : 'To revise the codebook, create the next version.'),
