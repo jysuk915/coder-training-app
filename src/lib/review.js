@@ -119,6 +119,26 @@ export function coderDeviation(cards, coders, consensusOf) {
   return [...rows.values()];
 }
 
+// Reliability for every pair of coders on one variable's cards, computed on
+// the items both coders in the pair coded. With three or more coders this
+// shows whether one coder pulls the overall figure down.
+export function coderPairs(cards, coders, target) {
+  const pairs = [];
+  for (let i = 0; i < coders.length; i++) {
+    for (let j = i + 1; j < coders.length; j++) {
+      const units = [];
+      for (const card of cards) {
+        const a = card.votes.find((v) => v.coder.id === coders[i].id);
+        const b = card.votes.find((v) => v.coder.id === coders[j].id);
+        if (a && b) units.push([a.category_key, b.category_key]);
+      }
+      const stats = variableReliability(units, target);
+      pairs.push({ a: coders[i], b: coders[j], ...stats, nDisagreements: stats.nItems - stats.nUnanimous });
+    }
+  }
+  return pairs;
+}
+
 function statsFor(items, variable, index, target) {
   const units = unitsFor(items, variable.key, index);
   const stats = variableReliability(units, target);

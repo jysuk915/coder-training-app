@@ -564,6 +564,10 @@ describe('review', () => {
     expect(rows.A[3]).toBe('1'); // odd one out on i3
     expect(rows.C[3]).toBe('1'); // odd one out on i2
     expect(rows.B[4]).toBe('1'); // unsure once
+    // pairwise table: one row per pair, each on the 4 items all three coded
+    expect(Object.keys(rows).filter((k) => k.includes(' and '))).toEqual(['A and B', 'A and C', 'B and C']);
+    expect(rows['A and B'][3]).toBe('4');
+    expect(['A and B', 'A and C', 'B and C'].reduce((n, k) => n + Number(rows[k][4]), 0)).toBe(4); // 2 split items, each breaks 2 pairs
 
     tab('By item');
     expect(app.querySelectorAll('.card table')).toHaveLength(2); // two items with a disagreement

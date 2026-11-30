@@ -1,7 +1,7 @@
 import { supabase, unwrap, fetchAll, isTrainerUser } from '../supabase.js';
 import { h, mount, toast, withBusy, richText } from '../ui.js';
 import {
-  indexCodes, buildCards, sortDisagreements, confusionGrid, consensusCode, coderDeviation, roundReliability, reliabilityRows, groupsOf, groupReliability,
+  indexCodes, buildCards, sortDisagreements, confusionGrid, consensusCode, coderDeviation, coderPairs, roundReliability, reliabilityRows, groupsOf, groupReliability,
 } from '../lib/review.js';
 
 const POLL_MS = 20000;
@@ -440,7 +440,23 @@ export async function reviewPage({ app, user, params }) {
         h('p', { class: 'muted' }, `Consensus is the code everyone gave, or your resolved pick. ${open > 0 ? `${open} disagreement${open === 1 ? ' is' : 's are'} still open and not counted yet. ` : ''}"Odd one out" counts items where this coder alone differed from all the others.`)),
       variables.length > 1 && table('All variables', all),
       variables.map((v) => table(v.name, cardsByVar.get(v.key))),
+      coders.length > 2 && pairsCard(),
     ];
+  }
+
+  function pairsCard() {
+    return h('div', { class: 'card' },
+      h('h2', {}, 'Agreement by pair of coders'),
+      h('p', { class: 'muted' }, `Each row uses only the items both coders in the pair coded. If one pair is clearly higher than the others, the coder outside that pair is the one who codes differently. Target α ≥ ${fmtAlpha(target)}.`),
+      h('table', { class: 'summary' },
+        h('thead', {}, h('tr', {}, [variables.length > 1 && 'Variable', 'Pair', "Krippendorff's α", 'Agreement', 'Items both coded', 'Disagreements'].filter(Boolean).map((t) => h('th', {}, t)))),
+        h('tbody', {}, variables.flatMap((v) => coderPairs(cardsByVar.get(v.key), coders, target).map((p) => h('tr', {},
+          variables.length > 1 && h('td', {}, v.name),
+          h('td', {}, h('strong', {}, `${p.a.label} and ${p.b.label}`)),
+          h('td', { class: p.passed ? 'num' : 'num below', title: p.alphaReason || '' }, fmtAlpha(p.alpha)),
+          h('td', { class: 'num' }, fmtPct(p.pctAgreement)),
+          h('td', { class: 'num' }, p.nItems),
+          h('td', { class: 'num' }, p.nDisagreements)))))));
   }
 
   // ----------------------------------------------------------------- issues

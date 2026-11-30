@@ -67,6 +67,8 @@ Computed per variable when the trainer closes a round (`src/lib/alpha.js`):
 - **Pairwise agreement**: of all pairs of coders who coded the same item, the
   share that chose the same category.
 - **Items all agreed**: items where every coder who coded it chose the same category.
+- **Agreement by pair of coders** (By coder tab, trainer only, three or more
+  coders): alpha and agreement for each pair, on the items both coded.
 
 Alpha is tested against the worked examples in Krippendorff (2011),
 "Computing Krippendorff's Alpha-Reliability" (.095, .692, .743), the

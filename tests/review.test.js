@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  indexCodes, unitsFor, buildCards, sortDisagreements, confusionGrid, consensusCode, coderDeviation, roundReliability, reliabilityRows, groupsOf, groupReliability,
+  indexCodes, unitsFor, buildCards, sortDisagreements, confusionGrid, consensusCode, coderDeviation, coderPairs, roundReliability, reliabilityRows, groupsOf, groupReliability,
 } from '../src/lib/review.js';
 
 const coders = [{ id: 'cA', label: 'A' }, { id: 'cB', label: 'B' }, { id: 'cC', label: 'C' }];
@@ -79,6 +79,44 @@ describe('consensus and coder deviation', () => {
     expect(rows.A).toMatchObject({ coded: 6, comparable: 2, differs: 1, oddOneOut: 1, unsure: 0 });
     expect(rows.B).toMatchObject({ coded: 5, comparable: 2, differs: 1, oddOneOut: 0, unsure: 1 });
     expect(rows.C).toMatchObject({ coded: 4, comparable: 2, differs: 0, oddOneOut: 1, unsure: 0 });
+  });
+});
+
+describe('coder pairs', () => {
+  it('computes reliability for each pair on the items both coded', () => {
+    const pairs = Object.fromEntries(coderPairs(cards, coders, 0.8).map((p) => [`${p.a.label}${p.b.label}`, p]));
+    expect(Object.keys(pairs)).toEqual(['AB', 'AC', 'BC']);
+    // A and B both coded i1..i5 and agree on i1, i2
+    expect(pairs.AB).toMatchObject({ nItems: 5, nUnanimous: 2, nDisagreements: 3, passed: false });
+    expect(pairs.AB.pctAgreement).toBeCloseTo(2 / 5, 12);
+    // C skipped i5; B and C agree on i1, i4
+    expect(pairs.BC).toMatchObject({ nItems: 4, nDisagreements: 2 });
+    expect(pairs.AC).toMatchObject({ nItems: 4, nDisagreements: 3 });
+  });
+
+  it('matches the overall alpha when there are only two coders', () => {
+    const two = coders.slice(0, 2);
+    const twoCards = buildCards(items, variable, index, two);
+    const [pair] = coderPairs(twoCards, two, 0.8);
+    const overall = roundReliability(items, [variable], indexCodes(codes.filter((c) => c.coder_id !== 'cC')), 0.8)[0];
+    expect(pair.alpha).toBeCloseTo(overall.alpha, 12);
+  });
+
+  it('gives 1 for a pair that always agrees and flags the coder who differs', () => {
+    const v = { key: 'rel', categories: [{ key: '0' }, { key: '1' }] };
+    const its = Array.from({ length: 10 }, (_, i) => ({ id: `n${i}` }));
+    const cs = [];
+    its.forEach((it, i) => {
+      const truth = i % 2 ? '1' : '0';
+      cs.push({ item_id: it.id, coder_id: 'cA', variable_key: 'rel', category_key: truth });
+      cs.push({ item_id: it.id, coder_id: 'cB', variable_key: 'rel', category_key: truth });
+      cs.push({ item_id: it.id, coder_id: 'cC', variable_key: 'rel', category_key: i < 3 ? (truth === '1' ? '0' : '1') : truth });
+    });
+    const pairs = coderPairs(buildCards(its, v, indexCodes(cs), coders), coders, 0.8);
+    expect(pairs[0]).toMatchObject({ alpha: 1, passed: true, nDisagreements: 0 });
+    expect(pairs[1].alpha).toBeLessThan(0.8);
+    expect(pairs[1].nDisagreements).toBe(3);
+    expect(pairs[2].alpha).toBeCloseTo(pairs[1].alpha, 12);
   });
 });
 
